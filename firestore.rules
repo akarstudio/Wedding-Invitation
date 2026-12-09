@@ -1,0 +1,288 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 2 && slug.size() <= 80 && slug.matches('^[a-z0-9]+(?:-[a-z0-9]+)*$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapOwner() {
+      return isVerifiedUser() && request.auth.token.email == 'abrar.noceng@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        isBootstrapOwner()
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidUrlOrEmpty(val) {
+      return val is string && val.size() <= 1000 && (
+        val.size() == 0 ||
+        val.matches('^https://.*') ||
+        val.matches('^http://.*')
+      );
+    }
+
+    function isValidCoordinate(val, minVal, maxVal) {
+      return val == null || (val is number && val >= minVal && val <= maxVal);
+    }
+
+    function isValidTemplateId(val) {
+      return val in [
+        'classic-elegant',
+        'royal-luxury',
+        'floral-romance',
+        'modern-minimal',
+        'traditional',
+        'romantic-pink'
+      ];
+    }
+
+    function isValidStatus(val) {
+      return val in ['draft', 'published', 'unpublished'];
+    }
+
+    function isValidTypography(typo) {
+      return typo is map &&
+        typo.size() <= 11 &&
+        typo.keys().hasOnly([
+          'mainHeading',
+          'brideName',
+          'groomName',
+          'separator',
+          'weddingDate',
+          'weddingTime',
+          'venueName',
+          'venueAddress',
+          'invitationMessage',
+          'directionsButton',
+          'footerMessage'
+        ]);
+    }
+
+    function isValidGalleryList(list) {
+      return list is list && list.size() <= 12 && (list.size() == 0 || (list[0] is string && list[0].size() <= 1000));
+    }
+
+    function isValidAdminUser(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'addedBy', 'createdAt']) &&
+        data.uid == uid &&
+        isValidId(data.uid) &&
+        isValidString(data.email, 3, 254) &&
+        isValidString(data.displayName, 1, 120) &&
+        data.role == 'admin' &&
+        isValidId(data.addedBy) &&
+        data.addedBy == request.auth.uid &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
+    function isValidSlugReservation(data) {
+      return data.keys().hasAll(['weddingId', 'createdBy', 'updatedAt']) &&
+        data.keys().hasOnly(['weddingId', 'createdBy', 'updatedAt']) &&
+        isValidId(data.weddingId) &&
+        isValidId(data.createdBy) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidWedding(data) {
+      return data.keys().hasAll([
+        'slug',
+        'brideName',
+        'groomName',
+        'weddingDate',
+        'weddingTime',
+        'venueName',
+        'venueAddress',
+        'mapsShareUrl',
+        'mapsDirectionsUrl',
+        'contactNumber',
+        'invitationMessage',
+        'closingMessage',
+        'coverImageUrl',
+        'coverImagePath',
+        'galleryImageUrls',
+        'galleryImagePaths',
+        'templateId',
+        'typography',
+        'status',
+        'createdAt',
+        'updatedAt',
+        'createdBy'
+      ]) &&
+      data.keys().hasOnly([
+        'slug',
+        'brideName',
+        'groomName',
+        'invitationHeading',
+        'coupleSeparator',
+        'directionsButtonText',
+        'weddingDate',
+        'weddingTime',
+        'venueName',
+        'venueAddress',
+        'mapsShareUrl',
+        'mapsDirectionsUrl',
+        'latitude',
+        'longitude',
+        'contactNumber',
+        'invitationMessage',
+        'closingMessage',
+        'coverImageUrl',
+        'coverImagePath',
+        'galleryImageUrls',
+        'galleryImagePaths',
+        'templateId',
+        'typography',
+        'status',
+        'createdAt',
+        'updatedAt',
+        'publishedAt',
+        'createdBy'
+      ]) &&
+      isValidSlug(data.slug) &&
+      isValidString(data.brideName, 1, 100) &&
+      isValidString(data.groomName, 1, 100) &&
+      (!('invitationHeading' in data) || isValidString(data.invitationHeading, 0, 120)) &&
+      (!('coupleSeparator' in data) || isValidString(data.coupleSeparator, 0, 20)) &&
+      (!('directionsButtonText' in data) || isValidString(data.directionsButtonText, 0, 60)) &&
+      isValidString(data.weddingDate, 1, 60) &&
+      isValidString(data.weddingTime, 1, 60) &&
+      isValidString(data.venueName, 1, 160) &&
+      isValidString(data.venueAddress, 1, 320) &&
+      isValidUrlOrEmpty(data.mapsShareUrl) &&
+      isValidUrlOrEmpty(data.mapsDirectionsUrl) &&
+      (!('latitude' in data) || isValidCoordinate(data.latitude, -90, 90)) &&
+      (!('longitude' in data) || isValidCoordinate(data.longitude, -180, 180)) &&
+      isValidString(data.contactNumber, 0, 40) &&
+      isValidString(data.invitationMessage, 0, 1000) &&
+      isValidString(data.closingMessage, 0, 500) &&
+      isValidUrlOrEmpty(data.coverImageUrl) &&
+      isValidString(data.coverImagePath, 0, 300) &&
+      isValidGalleryList(data.galleryImageUrls) &&
+      isValidGalleryList(data.galleryImagePaths) &&
+      isValidTemplateId(data.templateId) &&
+      isValidTypography(data.typography) &&
+      isValidStatus(data.status) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp &&
+      (!('publishedAt' in data) || data.publishedAt == null || data.publishedAt is timestamp) &&
+      isValidId(data.createdBy);
+    }
+
+    // 3. Admins Collection
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isVerifiedUser() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) &&
+        isAdmin() &&
+        isValidAdminUser(incoming(), uid);
+      allow update: if false;
+      allow delete: if isValidId(uid) && isAdmin() && request.auth.uid != uid;
+    }
+
+    // 4. Slugs Uniqueness Collection (Admin Only)
+    match /slugs/{slug} {
+      allow get: if isValidSlug(slug) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidSlug(slug) &&
+        isAdmin() &&
+        isValidSlugReservation(incoming()) &&
+        incoming().createdBy == request.auth.uid;
+      allow update: if isValidSlug(slug) &&
+        isAdmin() &&
+        isValidSlugReservation(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['weddingId', 'updatedAt']) &&
+        incoming().createdBy == existing().createdBy;
+      allow delete: if isValidSlug(slug) && isAdmin();
+    }
+
+    // 5. Weddings Collection
+    match /weddings/{weddingId} {
+      // Public can only read published weddings; admins can read all
+      allow get: if isValidId(weddingId) && (
+        existing().status == 'published' ||
+        isAdmin()
+      );
+      allow list: if existing().status == 'published' || isAdmin();
+
+      allow create: if isValidId(weddingId) &&
+        isAdmin() &&
+        isValidWedding(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(weddingId) &&
+        isAdmin() &&
+        isValidWedding(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug',
+          'brideName',
+          'groomName',
+          'invitationHeading',
+          'coupleSeparator',
+          'directionsButtonText',
+          'weddingDate',
+          'weddingTime',
+          'venueName',
+          'venueAddress',
+          'mapsShareUrl',
+          'mapsDirectionsUrl',
+          'latitude',
+          'longitude',
+          'contactNumber',
+          'invitationMessage',
+          'closingMessage',
+          'coverImageUrl',
+          'coverImagePath',
+          'galleryImageUrls',
+          'galleryImagePaths',
+          'templateId',
+          'typography',
+          'status',
+          'updatedAt',
+          'publishedAt'
+        ]);
+
+      allow delete: if isValidId(weddingId) && isAdmin();
+    }
+  }
+}

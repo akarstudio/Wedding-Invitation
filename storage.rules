@@ -1,0 +1,49 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // 1. Default Deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        firestore.exists(/databases/ai-studio-3e3f750e-e395-4167-9d57-3e9443b5a29f/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'abrar.noceng@gmail.com'
+      );
+    }
+
+    function isPublishedWedding(weddingId) {
+      return firestore.get(/databases/ai-studio-3e3f750e-e395-4167-9d57-3e9443b5a29f/documents/weddings/$(weddingId)).data.status == 'published';
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|jpg|png|webp|gif)');
+    }
+
+    // Cover image assets
+    match /weddings/{weddingId}/cover/{fileName} {
+      allow read: if isAdmin() || isPublishedWedding(weddingId);
+      allow create, update: if isAdmin() && isValidImageUpload();
+      allow delete: if isAdmin();
+    }
+
+    // Gallery image assets
+    match /weddings/{weddingId}/gallery/{fileName} {
+      allow read: if isAdmin() || isPublishedWedding(weddingId);
+      allow create, update: if isAdmin() && isValidImageUpload();
+      allow delete: if isAdmin();
+    }
+  }
+}

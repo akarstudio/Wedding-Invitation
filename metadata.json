@@ -1,0 +1,6 @@
+{
+  "name": "Wedding Way",
+  "description": "A multi-wedding digital invitation management platform with six customizable templates, live typography studio, dynamic QR codes, and interactive venue maps.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

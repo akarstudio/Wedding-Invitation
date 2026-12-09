@@ -1,0 +1,252 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Wedding Way administrator record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "addedBy", "createdAt"]
+    },
+    "SlugReservation": {
+      "title": "SlugReservation",
+      "description": "Atomic slug uniqueness lock mapping a public URL slug to a wedding document ID.",
+      "type": "object",
+      "properties": {
+        "weddingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["weddingId", "createdBy", "updatedAt"]
+    },
+    "Wedding": {
+      "title": "Wedding",
+      "description": "Complete wedding invitation configuration, venue metadata, template choice, and per-wedding typography settings.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "brideName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "groomName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "invitationHeading": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "coupleSeparator": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20
+        },
+        "directionsButtonText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "weddingDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "weddingTime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "venueName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "venueAddress": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 320
+        },
+        "mapsShareUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "mapsDirectionsUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "contactNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "invitationMessage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "closingMessage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "coverImageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "coverImagePath": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "galleryImageUrls": {
+          "type": "array"
+        },
+        "galleryImagePaths": {
+          "type": "array"
+        },
+        "templateId": {
+          "type": "string",
+          "enum": [
+            "classic-elegant",
+            "royal-luxury",
+            "floral-romance",
+            "modern-minimal",
+            "traditional",
+            "romantic-pink"
+          ]
+        },
+        "typography": {
+          "type": "object"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "published", "unpublished"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "publishedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "slug",
+        "brideName",
+        "groomName",
+        "weddingDate",
+        "weddingTime",
+        "venueName",
+        "venueAddress",
+        "mapsShareUrl",
+        "mapsDirectionsUrl",
+        "contactNumber",
+        "invitationMessage",
+        "closingMessage",
+        "coverImageUrl",
+        "coverImagePath",
+        "galleryImageUrls",
+        "galleryImagePaths",
+        "templateId",
+        "typography",
+        "status",
+        "createdAt",
+        "updatedAt",
+        "createdBy"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Authorized admin records keyed by Firebase Auth UID. Restricted to verified administrators."
+    },
+    "/slugs/{slug}": {
+      "schema": {
+        "$ref": "#/entities/SlugReservation"
+      },
+      "description": "Atomic slug uniqueness reservations keyed by URL slug. Admin-only access."
+    },
+    "/weddings/{weddingId}": {
+      "schema": {
+        "$ref": "#/entities/Wedding"
+      },
+      "description": "Wedding invitation records. Public read allowed only when status is 'published'; writes restricted to verified administrators."
+    }
+  }
+}
